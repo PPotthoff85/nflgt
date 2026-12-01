@@ -75,6 +75,20 @@ nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:linear
 .wr .m{color:var(--ink3);font-size:12.5px;margin-top:2px}
 .pill{display:inline-block;border-radius:999px;padding:1px 8px;font:700 12px var(--f-display);letter-spacing:.04em;margin-left:6px;vertical-align:1px}
 .pill.g{background:var(--good-bg);color:var(--good)} .pill.r{background:var(--crit-bg);color:var(--crit)} .pill.a{background:var(--accent);color:var(--accent-ink)}
+.rc{padding:10px 0;border-top:1px solid var(--line)}
+.rc:first-of-type{border-top:0}
+.rch{display:flex;align-items:center;gap:8px;min-width:0}
+.rch .n{font-family:var(--f-display);font-weight:800;font-size:22px;width:24px;text-align:center;flex:none}
+.rch .logo{width:30px;height:30px;flex:none}
+.rch .nm{font-weight:600;font-size:15.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rch .rpv{font-family:var(--f-display);font-weight:700;font-size:17px;color:var(--accent);flex:none}
+.rcl{display:grid;grid-template-columns:50px minmax(0,1fr);gap:8px;font-size:13.5px;color:var(--ink2);margin-top:5px;padding-left:32px}
+.rcl b{font-family:var(--f-display);font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;text-align:center;padding:1px 0;align-self:start;background:var(--card2);color:var(--ink2)}
+.rcl.ok b{background:var(--good-bg);color:var(--good)} .rcl.ok span{color:var(--good)}
+.rcl.out b{background:var(--crit-bg);color:var(--crit)} .rcl.out span{color:var(--ink3)}
+.rcl.own b{background:var(--accent);color:var(--accent-ink)}
+.rcl.help b{background:var(--blue-bg);color:#cfe2ff}
+.card.po{border:1px solid var(--accent)}
 /* Historie */
 .hero{display:flex;align-items:center;gap:16px}
 .hero .big{font-family:var(--f-display);font-weight:800;font-size:84px;line-height:.85;color:var(--accent)}
@@ -236,6 +250,174 @@ function standings(upto) {
   return list;
 }
 
+/* ---------- Playoff-Rennen: was ist noch möglich? ---------- */
+// Prüft exakt (für bis zu 2 offene Spieltage), wie viele andere Teams höchstens unter einer Schwelle bleiben können.
+// thr: Schwellen der anderen Teams (Summe ihrer neuen Rangpunkte muss <= thr sein), sets: je Spieltag die freien Werte.
+function rcFeasible(ts, vals) {
+  const s = ts.length, k = vals.length;
+  if (!s) return true;
+  const masks = new Array(k).fill(0), failed = new Set();
+  const minRest = (w) => { let t = 0; for (let x = w; x < k; x++) { for (let j = 0; j < s; j++) if (!(masks[x] >> j & 1)) { t += vals[x][j]; break; } } return t; };
+  function rec(i) {
+    if (i === s) return true;
+    const key = masks.join(',');
+    if (failed.has(key)) return false;
+    const ok = pick(0, 0, i);
+    if (!ok) failed.add(key);
+    return ok;
+  }
+  function pick(w, sum, i) {
+    if (w === k) return rec(i + 1);
+    for (let j = 0; j < s; j++) {
+      if (masks[w] >> j & 1) continue;
+      const v = vals[w][j];
+      if (sum + v + minRest(w + 1) > ts[i]) break;
+      masks[w] |= 1 << j;
+      const ok = pick(w + 1, sum + v, i);
+      masks[w] &= ~(1 << j);
+      if (ok) return true;
+    }
+    return false;
+  }
+  return rec(0);
+}
+function rcMaxBelow(thr, sets) {
+  const order = thr.slice().sort((a, b) => b - a);
+  let lo = 0, hi = thr.length;
+  while (lo < hi) {
+    const s = Math.ceil((lo + hi) / 2);
+    if (rcFeasible(order.slice(0, s).sort((a, b) => a - b), sets.map((v) => v.slice(0, s)))) lo = s; else hi = s - 1;
+  }
+  return lo;
+}
+function rcSplits(k, n) {
+  const out = [];
+  const rec = (pre, max) => { if (pre.length === k) { out.push(pre); return; } for (let v = max; v >= 0; v--) rec([...pre, v], v); };
+  rec([], n - 1);
+  return out;
+}
+// Ergebnis je Team: für jedes Ziel (Top p) kleinste Rangpunkt-Summe, ab der es möglich bzw. sicher ist.
+function playoffRace(cur, left, targets) {
+  const n = cur.length, M = n - 1;
+  const res = {};
+  cur.forEach((X) => {
+    const others = cur.filter((r) => r.team !== X.team);
+    const by = {};
+    targets.forEach((p) => { by[p] = { poss: new Array(left * M + 1).fill(false), safe: new Array(left * M + 1).fill(true) }; });
+    if (left === 0) {
+      targets.forEach((p) => { by[p].poss[0] = X.pos <= p; by[p].safe[0] = X.pos <= p; });
+    } else if (left <= 2) {
+      rcSplits(left, n).forEach((sp) => {
+        const s = sp.reduce((a, b) => a + b, 0), fin = X.rp + s;
+        const sets = sp.map((x) => Array.from({ length: n }, (_, v) => v).filter((v) => v !== x));
+        const below = rcMaxBelow(others.map((o) => fin - o.rp), sets);            // Gleichstand zählt für X
+        const above = rcMaxBelow(others.map((o) => left * M - (fin - o.rp)), sets.map((v) => v.map((x) => M - x).reverse())); // Gleichstand zählt gegen X
+        targets.forEach((p) => {
+          if (others.length - below <= p - 1) by[p].poss[s] = true;
+          if (above > p - 1) by[p].safe[s] = false;
+        });
+      });
+    } else {
+      // grobe, aber sichere Schranken für mehr als 2 offene Spieltage
+      for (let s = 0; s <= left * M; s++) {
+        const fin = X.rp + s;
+        targets.forEach((p) => {
+          const surelyAbove = others.filter((o) => o.rp > fin).length;
+          const maybeAbove = others.filter((o) => o.rp + left * M >= fin).length;
+          by[p].poss[s] = surelyAbove <= p - 1;
+          by[p].safe[s] = maybeAbove <= p - 1;
+        });
+      }
+    }
+    res[X.team] = {};
+    targets.forEach((p) => {
+      const { poss, safe } = by[p];
+      const pMin = poss.findIndex(Boolean);
+      let sMin = -1;
+      for (let s = poss.length - 1; s >= 0 && safe[s]; s--) sMin = s;
+      res[X.team][p] = { poss: pMin, safe: sMin, max: left * M };
+    });
+  });
+  return res;
+}
+const REG = 14;
+const PO = D.playoffs || {};
+// Beispiel, wie eine Rangpunkt-Summe zustande kommen kann (gleichmäßig verteilt)
+function rcEx(s, left) {
+  const n = NAMES.length, pl = (rp) => (rp === n - 1 ? 'Tagessieg' : `Platz ${n - rp}`);
+  if (left === 1) return pl(s);
+  const a = Math.ceil(s / 2), b = Math.floor(s / 2);
+  return a === b ? `2× ${pl(a)}` : `${pl(a)} + ${pl(b)}`;
+}
+function rcText(x, left) {
+  if (x.safe === 0) return { cls: 'ok', t: 'Sicher.' };
+  if (x.poss < 0) return { cls: 'out', t: 'Rechnerisch nicht mehr möglich.' };
+  const rp = (s) => `${s} Rangpunkt${s === 1 ? '' : 'en'}`;
+  const ex = (s) => (left === 1 ? ` (${rcEx(s, 1)}${s < NAMES.length - 1 ? ' oder besser' : ''})` : ` (z. B. ${rcEx(s, left)})`);
+  if (x.safe > 0) {
+    if (x.poss === 0) return { cls: 'own', t: `Sicher mit mindestens ${rp(x.safe)}${ex(x.safe)}. Mit weniger hängt es von den anderen ab.` };
+    if (x.poss === x.safe) return { cls: 'own', t: `Sicher mit mindestens ${rp(x.safe)}${ex(x.safe)}, mit weniger vorbei.` };
+    return { cls: 'own', t: `Sicher mit mindestens ${rp(x.safe)}${ex(x.safe)}. Mit ${x.poss} bis ${x.safe - 1} hängt es von den anderen ab, mit weniger als ${x.poss} ist es vorbei.` };
+  }
+  if (x.poss === 0) return { cls: 'help', t: 'Nicht mehr aus eigener Kraft, aber selbst ohne weitere Rangpunkte noch möglich, wenn die Konkurrenz patzt.' };
+  return { cls: 'help', t: `Nicht mehr aus eigener Kraft: mindestens ${rp(x.poss)}${ex(x.poss)} und die Konkurrenz muss patzen.` };
+}
+function renderRace(cur) {
+  const left = REG - nW;
+  if (left <= 0) return '';
+  const R = playoffRace(cur, left, [2, 6]);
+  const pre = cur.slice(0, 2).map((r) => r.team).join(' und ');
+  const mid = cur.slice(2, 6).map((r) => r.team).join(', ');
+  const rows = cur.map((r) => {
+    const a = rcText(R[r.team][2], left), b = rcText(R[r.team][6], left);
+    return `<div class="rc"><div class="rch"><span class="n">${r.pos}</span>${logo(r.team)}<span class="nm">${r.team}</span><span class="rpv">${r.rp} RP</span></div>
+      <div class="rcl ${a.cls}"><b>Top 2</b><span>${a.t}</span></div>
+      <div class="rcl ${b.cls}"><b>Top 6</b><span>${b.t}</span></div></div>`;
+  }).join('');
+  return `<div class="card"><div class="ctitle">Playoff-Rennen · noch ${left === 1 ? 'ein Spieltag' : left + ' Spieltage'}</div>
+    <p class="note" style="margin:0 0 10px"><b style="color:var(--ink)">Wenn die Saison jetzt enden würde:</b> ${pre} direkt im Halbfinale. ${mid} spielen an Spieltag 15 die zwei weiteren Plätze aus.</p>
+    ${rows}
+    <p class="foot" style="margin-top:10px">Rangpunkte = Summe aus ${left === 1 ? 'dem letzten Spieltag' : 'den letzten ' + left + ' Spieltagen'} (pro Spieltag 9 für Platz 1 bis 0 für Platz 10). Durchgerechnet für alle möglichen Ausgänge. Bei gleichen Rangpunkten entscheiden die Gesamtpunkte: „sicher“ zählt einen Gleichstand gegen das Team, „möglich“ für das Team.</p></div>`;
+}
+function rcBadge(x2, x6) {
+  if (x2.safe === 0) return '<span class="pill a">Top 2 sicher</span>';
+  if (x6.safe === 0) return '<span class="pill g">Playoffs sicher</span>';
+  if (x6.poss < 0) return '<span class="pill r">raus</span>';
+  return '';
+}
+/* ---------- Playoffs ---------- */
+function renderPlayoffs() {
+  if (nW < REG) return '';
+  const seeds = standings(REG);
+  const pts = (w, t) => { const r = (PO[w] || []).find((x) => x.team === t); return r ? r.pts : null; };
+  const row = (n, t, right, sub, tag) => `<div class="wr"><div class="n">${n}</div><div>${logo(t)}</div>
+    <div style="min-width:0"><div class="name">${t}${tag || ''}</div><div class="m">${sub}</div></div>
+    <div class="p">${right}</div></div>`;
+  let h = `<div class="card po"><div class="ctitle">Playoffs 2026</div>`;
+  h += `<div class="era">Direkt im Halbfinale</div>` + seeds.slice(0, 2).map((r) => row(r.pos, r.team, '', `Platz ${r.pos} der Hauptrunde · ${r.rp} RP`)).join('');
+  const mid = seeds.slice(2, 6).map((r) => ({ ...r, p15: pts(15, r.team) }));
+  const has15 = mid.every((r) => r.p15 !== null);
+  if (has15) mid.sort((a, b) => b.p15 - a.p15);
+  h += `<div class="era">Spieltag 15 · Ausscheidung</div><p class="note" style="margin:2px 0 4px">Plätze 3–6, die zwei Punktbesten kommen weiter.</p>`;
+  h += mid.map((r, i) => row(has15 ? i + 1 : r.pos, r.team, r.p15 === null ? '–' : de(r.p15), `Platz ${r.pos} der Hauptrunde · ${r.rp} RP`,
+    has15 ? (i < 2 ? '<span class="pill g">weiter</span>' : '<span class="pill r">raus</span>') : '')).join('');
+  h += `<div class="era">Finale · Spieltag 16 + 17</div><p class="note" style="margin:2px 0 4px">Die letzten Vier, Punkte beider Spieltage addiert. Platz 1 ist Meister, Platz 2 Vizemeister.</p>`;
+  if (!has15) {
+    h += `<p class="note" style="margin:4px 0">Steht nach Spieltag 15 fest.</p>`;
+  } else {
+    const four = [...seeds.slice(0, 2).map((r) => r.team), ...mid.slice(0, 2).map((r) => r.team)]
+      .map((t) => ({ t, a: pts(16, t), b: pts(17, t) })).map((x) => ({ ...x, s: (x.a || 0) + (x.b || 0) }));
+    const started = four.some((x) => x.a !== null);
+    const done = four.every((x) => x.b !== null);
+    if (started) four.sort((x, y) => y.s - x.s);
+    h += four.map((x, i) => row(started ? i + 1 : '·', x.t, started ? de(x.s) : '–',
+      `Sp. 16: ${x.a === null ? '–' : de(x.a)} · Sp. 17: ${x.b === null ? '–' : de(x.b)}`,
+      done ? (i === 0 ? '<span class="pill a">Meister 🏆</span>' : i === 1 ? '<span class="pill g">Vize</span>' : '') : '')).join('');
+    if (started && !done) h += `<p class="foot" style="margin-top:6px">Zwischenstand nach Spieltag 16.</p>`;
+  }
+  return h + `</div>`;
+}
+
 /* ---------- Reiter ---------- */
 const tabs = { tab: 'v-tab', spt: 'v-spt', rul: 'v-rul', his: 'v-his', sha: 'v-sha', mus: 'v-mus' };
 function showTab(k) {
@@ -250,13 +432,14 @@ Object.keys(tabs).forEach((k) => $('t-' + k).addEventListener('click', () => sho
 /* ---------- Tabelle ---------- */
 function renderTable() {
   const cur = standings(nW);
+  const RACE = nW < REG ? playoffRace(cur, REG - nW, [2, 6]) : null;
   const prev = nW > 1 ? standings(nW - 1) : null;
   const prevPos = {};
   if (prev) prev.forEach((r) => { prevPos[r.team] = r.pos; });
   let h = `<p class="legend"><b>① Rangpunkte</b> zählen zuerst: pro Spieltag 9 für die meisten Punkte bis 0 für die wenigsten. <b>② Gesamtpunkte</b> entscheiden bei Gleichstand.</p>
     <div class="th"><div style="text-align:center">Pl.</div><div></div><div>Team</div><div>Rang</div><div>Gesamt</div></div><div class="tbl">`;
   cur.forEach((r) => {
-    if (r.pos === 3) h += `<div class="sep gold">Plätze 1–2 sicher in den Playoffs</div>`;
+    if (r.pos === 3) h += `<div class="sep gold">Plätze 1–2 direkt im Halbfinale</div>`;
     if (r.pos === 3) h += `<div class="sep">Plätze 3–6 spielen zwei weitere Halbfinalisten aus</div>`;
     if (r.pos === 7) h += `<div class="sep">Ab hier nur mit Aufholjagd</div>`;
     let mv = '<span class="mv flat">–</span>';
@@ -268,11 +451,12 @@ function renderTable() {
     const det = r.ranks.map((k, i) => `<tr><td>Spieltag ${i + 1}</td><td>${de(r.pts[i])}</td><td>Platz ${k}</td><td>+${NAMES.length - k}</td></tr>`).join('');
     h += `<button class="row" type="button" aria-expanded="false" data-team="${r.team}">
       <div class="pos">${r.pos}${mv}</div><div>${logo(r.team)}</div>
-      <div style="min-width:0"><div class="name">${r.team}</div><div class="mgr">${D.teams[r.team].mgr} · ${D.teams[r.team].owner}</div><div class="form" aria-label="Platzierungen je Spieltag">${chips}</div></div>
+      <div style="min-width:0"><div class="name">${r.team}${RACE ? rcBadge(RACE[r.team][2], RACE[r.team][6]) : r.pos <= 2 ? '<span class="pill a">Halbfinale</span>' : r.pos <= 6 ? '<span class="pill g">Playoffs</span>' : ''}</div><div class="mgr">${D.teams[r.team].mgr} · ${D.teams[r.team].owner}</div><div class="form" aria-label="Platzierungen je Spieltag">${chips}</div></div>
       <div class="rp">${r.rp}</div><div class="tot">${de(r.tot)}</div></button>
       <div class="detail" hidden><table><thead><tr><th>&nbsp;</th><th>Punkte</th><th>Platz</th><th>Rangpkt.</th></tr></thead><tbody>${det}</tbody></table></div>`;
   });
   h += `</div>`;
+  h += renderRace(cur);
 
   // Saison-Rekorde
   const all = [];
@@ -290,7 +474,7 @@ function renderTable() {
     <div class="tile"><div class="k">Am meisten verschenkt</div><div class="v">${de(waste.opt - waste.pts, 1)}</div><div class="d">${waste.team} · Sp. ${waste.w}: mit optimaler Aufstellung wären es ${de(waste.opt, 1)} gewesen</div></div>
     <div class="tile"><div class="k">Beste Aufstellung</div><div class="v">${de(eff.e * 100, 1)}%</div><div class="d">${eff.t} holt im Schnitt so viel vom Möglichen</div></div>
   </div></div>`;
-  $('v-tab').innerHTML = h;
+  $('v-tab').innerHTML = renderPlayoffs() + h;
   $('v-tab').querySelectorAll('.row').forEach((b) => b.addEventListener('click', () => {
     const d = b.nextElementSibling;
     d.hidden = !d.hidden;
@@ -427,7 +611,7 @@ function renderRules() {
     ['🏈', 'Sleeper, 10 Teams, Half-PPR', 'Kein Kicker. Startaufstellung: QB, 2 RB, 2 WR, TE, 2 FLEX (RB/WR/TE), DEF.'],
     ['🔢', 'Kein Head-to-Head: Rangpunkte', 'Jeder Spieltag wird nach Punkten sortiert. Das beste Team bekommt 9 Rangpunkte, das schwächste 0. Gewertet werden die Spieltage 1–14.'],
     ['⚖️', 'Tabelle', 'Zuerst zählen die Rangpunkte. Bei Gleichstand entscheiden die Gesamtpunkte.'],
-    ['🏆', 'Playoffs (Spieltage 15–17)', 'Plätze 1–2 sind sicher im Halbfinale. Die Plätze 3–6 spielen die zwei weiteren Halbfinalisten aus. Das Finale dauert zwei Spieltage, die Punkte werden addiert.'],
+    ['🏆', 'Playoffs (Spieltage 15–17)', 'Plätze 1–2 sind sicher im Halbfinale. An Spieltag 15 spielen die Plätze 3–6 die zwei weiteren Halbfinalisten aus: Die zwei Punktbesten kommen weiter. Die letzten Vier spielen das Finale über Spieltag 16 und 17, die Punkte werden addiert. Die meisten Punkte holen den Titel, Platz 2 wird Vizemeister.'],
     ['💰', 'Waiver mit FAAB', '100 $ Budget pro Team und Saison. Das höchste Gebot gewinnt.'],
   ];
   const keep = [
@@ -514,7 +698,8 @@ function renderMuseum() {
     <p class="foot">Eintritt frei. Fotografieren erlaubt. Anfassen verboten, der Blattschutz ist aktiv.</p>`;
 }
 
-$('stand').textContent = `Saison 2026 · nach Spieltag ${nW}`;
+const poW = Object.keys(PO).map(Number);
+$('stand').textContent = poW.length ? `Saison 2026 · Playoffs · nach Spieltag ${Math.max(...poW)}` : `Saison 2026 · nach Spieltag ${nW}`;
 renderTable(); renderWeeks(); renderHistory(); renderShame(); renderMuseum(); renderRules();
 let start = 'tab';
 try { const s = localStorage.getItem('nflgt-tab'); if (s && tabs[s]) start = s; } catch (e) {}
