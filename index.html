@@ -74,6 +74,15 @@ nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:linear
 .wr .p{font-family:var(--f-display);font-weight:800;font-size:26px;text-align:right;font-variant-numeric:tabular-nums}
 .wr .m{color:var(--ink3);font-size:12.5px;margin-top:2px}
 .pill{display:inline-block;border-radius:999px;padding:1px 8px;font:700 12px var(--f-display);letter-spacing:.04em;margin-left:6px;vertical-align:1px}
+.db{overflow-x:auto;margin-top:12px;border:1px solid var(--line);border-radius:12px}
+.db table{border-collapse:collapse;min-width:560px;width:100%}
+.db th,.db td{padding:5px 3px;text-align:center;border-top:1px solid var(--line)}
+.db th{font:700 12px var(--f-display);color:var(--ink3);letter-spacing:.04em}
+.db td.r{font:800 15px var(--f-display);color:var(--ink2);width:34px}
+.db .logo{width:30px;height:30px;margin:0 auto}
+.db td.tr .logo{outline:2px solid var(--accent);outline-offset:1px}
+.db small{display:block;font-size:10px;color:var(--ink3);margin-top:2px;font-variant-numeric:tabular-nums}
+.pkn{margin-top:4px;font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums;line-height:1.45}
 .pkc{display:inline-block;border-radius:8px;padding:2px 7px;margin:3px 4px 0 0;font-size:12.5px;font-weight:600}
 .pkc.o{background:var(--crit-bg);color:var(--crit)} .pkc.i{background:var(--good-bg);color:var(--good)}
 .pill.g{background:var(--good-bg);color:var(--good)} .pill.r{background:var(--crit-bg);color:var(--crit)} .pill.a{background:var(--accent);color:var(--accent-ink)}
@@ -392,19 +401,30 @@ function renderPicks(cur) {
   const P = D.picks;
   if (!P) return '';
   const order = cur.slice().reverse();
+  const N = order.length;
+  const ownerOf = (rd, orig) => { const t = P.traded.find((x) => x[0] === rd && x[1] === orig); return t ? t[2] : orig; };
+  const slots = [];  // alle Picks in Draft-Reihenfolge (linear)
+  for (let rd = 1; rd <= P.rounds; rd++) order.forEach((r, k) => slots.push({ rd, k: k + 1, no: (rd - 1) * N + k + 1, orig: r.team, own: ownerOf(rd, r.team) }));
   const rows = order.map((r, i) => {
     const out = P.traded.filter((t) => t[1] === r.team && t[2] !== r.team).sort((a, b) => a[0] - b[0]);
     const inn = P.traded.filter((t) => t[2] === r.team && t[1] !== r.team).sort((a, b) => a[0] - b[0]);
     const n = P.rounds - out.length + inn.length;
     const chips = out.map((t) => `<span class="pkc o">R${t[0]} an ${t[2]}</span>`).join('') + inn.map((t) => `<span class="pkc i">R${t[0]} von ${t[1]}</span>`).join('');
     return `<div class="wr"><div class="n">${i + 1}</div><div>${logo(r.team)}</div>
-      <div style="min-width:0"><div class="name">${r.team}</div><div class="m">${chips || 'alle eigenen Picks'}</div></div>
+      <div style="min-width:0"><div class="name">${r.team}</div><div class="m">${chips || 'alle eigenen Picks'}</div><div class="pkn">Pick-Nr.: ${slots.filter((s) => s.own === r.team).map((s) => s.no).join(', ')}</div></div>
       <div class="p">${n}<div class="m" style="text-align:right;font-family:var(--f-body)">Picks</div></div></div>`;
   }).join('');
   const dt = P.asof.split('-').reverse().join('.');
+  const head = '<tr><th>Rd.</th>' + order.map((r, k) => `<th title="${r.team}">${k + 1}</th>`).join('') + '</tr>';
+  const body = Array.from({ length: P.rounds }, (_, i) => i + 1).map((rd) => '<tr><td class="r">' + rd + '</td>' + slots.filter((s) => s.rd === rd).map((s) =>
+    `<td class="${s.own !== s.orig ? 'tr' : ''}" title="Pick ${s.no} · Runde ${rd}, Position ${s.k}: ${s.own}${s.own !== s.orig ? ' (ursprünglich ' + s.orig + ')' : ''}">${logo(s.own)}<small>${s.no}</small></td>`).join('') + '</tr>').join('');
+  const board = `<div class="ctitle" style="margin-top:16px">Draftboard · alle ${P.rounds * N} Picks</div>
+    <p class="note" style="margin:0">Spalte = Draft-Position, Zeile = Runde, Zahl = Pick-Nummer. Gold umrandet = getradeter Pick. Annahme: Jedes Team wählt beim Aussuchen die vorderste freie Position.</p>
+    <div class="db"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
   return `<div class="card"><div class="ctitle">Draft ${P.season} · Wer hat welche Picks?</div>
     <p class="note" style="margin:0 0 10px">Reihenfolge nach aktuellem Tabellenstand, von hinten: Wer am Ende Letzter ist, sucht sich als Erster seine Draft-Position aus, dann der Vorletzte und so weiter. Entscheidend ist der Endstand nach den Playoffs. Gedraftet wird linear, also jede Runde in derselben Reihenfolge. <span style="color:var(--crit)">Rot</span> = abgegeben, <span style="color:var(--good)">grün</span> = dazugeholt.</p>
     ${rows}
+    ${board}
     <p class="foot" style="margin-top:10px">${P.rounds} Runden. Keeper kosten den Pick ihrer Kostenrunde, und ohne den passenden Pick gibt es keinen Keeper (Regel 7). Getradete Picks laut Sleeper, Stand ${dt}; die Liste aktualisiert sich mit jedem Lauf.</p></div>`;
 }
 /* ---------- Playoffs ---------- */
