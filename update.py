@@ -40,6 +40,19 @@ for r in rosters:
         sys.exit(f"Unbekannter Besitzer {dn}: bitte in D.teams eintragen")
     team_of[r["roster_id"]] = by_owner[dn]
 
+# Getradete Draft-Picks der nächsten Saison (für die Liste "Wer hat welche Picks?")
+NEXT = SEASON + 1
+tp = sleeper(f"league/{LEAGUE}/traded_picks")
+picks = {"season": NEXT, "rounds": (D.get("picks") or {}).get("rounds", 14),
+         "asof": datetime.datetime.now(datetime.timezone.utc).date().isoformat(),
+         "traded": sorted([[t["round"], team_of[t["roster_id"]], team_of[t["owner_id"]]]
+                           for t in tp if str(t.get("season")) == str(NEXT)], key=lambda x: (x[1], x[0]))}
+old_picks = D.get("picks") or {}
+picks_changed = old_picks.get("traded") is None or sorted(map(tuple, old_picks["traded"])) != sorted(map(tuple, picks["traded"]))
+if picks_changed:
+    D["picks"] = picks
+    print("Picks", NEXT, "geändert:", picks["traded"])
+
 # Zeitstempel im Link, damit kein zwischengespeicherter (veralteter) Spielplan kommt
 sched = get(f"https://api.sleeper.com/schedule/nfl/regular/{SEASON}?t={int(time.time())}")
 today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
@@ -60,7 +73,7 @@ todo = [w for w in done if str(w) not in store(w)]
 if have and have[-1] in done:
     todo = sorted(set(todo + [have[-1]]))      # letzte Woche erneut (Stat-Korrekturen)
 print("abgeschlossen:", done, "| vorhanden:", have, "| berechne:", todo)
-if not todo and D.get("live") is None:
+if not todo and D.get("live") is None and not picks_changed:
     print("nichts zu tun"); sys.exit(0)
 
 players = get("https://api.sleeper.app/v1/players/nfl") if todo else {}
