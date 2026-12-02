@@ -403,7 +403,7 @@ function renderPicks(cur) {
   }).join('');
   const dt = P.asof.split('-').reverse().join('.');
   return `<div class="card"><div class="ctitle">Draft ${P.season} · Wer hat welche Picks?</div>
-    <p class="note" style="margin:0 0 10px">Reihenfolge nach aktuellem Tabellenstand, von hinten: Wer am Ende Letzter ist, sucht sich als Erster seine Draft-Position aus, dann der Vorletzte und so weiter. Entscheidend ist der Endstand nach den Playoffs. <span style="color:var(--crit)">Rot</span> = abgegeben, <span style="color:var(--good)">grün</span> = dazugeholt.</p>
+    <p class="note" style="margin:0 0 10px">Reihenfolge nach aktuellem Tabellenstand, von hinten: Wer am Ende Letzter ist, sucht sich als Erster seine Draft-Position aus, dann der Vorletzte und so weiter. Entscheidend ist der Endstand nach den Playoffs. Gedraftet wird linear, also jede Runde in derselben Reihenfolge. <span style="color:var(--crit)">Rot</span> = abgegeben, <span style="color:var(--good)">grün</span> = dazugeholt.</p>
     ${rows}
     <p class="foot" style="margin-top:10px">${P.rounds} Runden. Keeper kosten den Pick ihrer Kostenrunde, und ohne den passenden Pick gibt es keinen Keeper (Regel 7). Getradete Picks laut Sleeper, Stand ${dt}; die Liste aktualisiert sich mit jedem Lauf.</p></div>`;
 }
