@@ -23,7 +23,7 @@ h1,h2,h3{margin:0;font-family:var(--f-display);text-wrap:balance}
 h1{font-weight:800;font-size:clamp(46px,12vw,68px);line-height:.95;text-transform:uppercase;letter-spacing:.01em;margin-top:4px}
 .sub{color:var(--ink2);font-family:var(--f-display);font-weight:600;font-size:clamp(18px,4.6vw,24px);letter-spacing:.06em;text-transform:uppercase;margin-top:6px}
 nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:linear-gradient(var(--bg) 75%,transparent);padding-block:8px 10px;margin-inline:-16px;padding-inline:16px}
-.tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;background:var(--card);padding:5px;border-radius:14px}
+.tabs{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;background:var(--card);padding:5px;border-radius:14px}
 .tab{appearance:none;border:0;background:transparent;color:var(--ink2);font:600 15px var(--f-body);padding:10px 4px;border-radius:10px;cursor:pointer}
 .tab[aria-selected=true]{background:var(--accent);color:var(--accent-ink)}
 .tab:focus-visible,.row:focus-visible,.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -194,7 +194,7 @@ nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:linear
 .tl .v{background:var(--card2);border-radius:8px;padding:6px 10px;color:var(--ink2)}
 .tl .v b{color:var(--ink)}
 .info{margin-top:10px;background:var(--card2);border-left:3px solid var(--blue);border-radius:8px;padding:10px 12px;font-size:13.5px;color:var(--ink2)}
-@media (max-width:560px){.tabs{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:560px){.tabs{grid-template-columns:repeat(4,1fr)}}
 @media (max-width:420px){
   .tab{font-size:12.5px;padding:10px 1px}
   .row{grid-template-columns:28px 38px minmax(0,1fr) 44px 62px;gap:6px;padding-right:10px}
@@ -216,6 +216,7 @@ nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:linear
     <div class="tabs" role="tablist" aria-label="Bereiche">
       <button class="tab" role="tab" id="t-tab" aria-controls="v-tab" aria-selected="true">Tabelle</button>
       <button class="tab" role="tab" id="t-spt" aria-controls="v-spt" aria-selected="false">Spieltage</button>
+      <button class="tab" role="tab" id="t-dra" aria-controls="v-dra" aria-selected="false">Draft</button>
       <button class="tab" role="tab" id="t-rul" aria-controls="v-rul" aria-selected="false">Regeln</button>
       <button class="tab" role="tab" id="t-his" aria-controls="v-his" aria-selected="false">Historie</button>
       <button class="tab" role="tab" id="t-sha" aria-controls="v-sha" aria-selected="false">Shame</button>
@@ -225,6 +226,7 @@ nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:linear
 
   <section id="v-tab" role="tabpanel" aria-labelledby="t-tab"></section>
   <section id="v-spt" role="tabpanel" aria-labelledby="t-spt" hidden></section>
+  <section id="v-dra" role="tabpanel" aria-labelledby="t-dra" hidden></section>
   <section id="v-rul" role="tabpanel" aria-labelledby="t-rul" hidden></section>
   <section id="v-his" role="tabpanel" aria-labelledby="t-his" hidden></section>
   <section id="v-sha" role="tabpanel" aria-labelledby="t-sha" hidden></section>
@@ -461,7 +463,7 @@ function renderPlayoffs() {
 }
 
 /* ---------- Reiter ---------- */
-const tabs = { tab: 'v-tab', spt: 'v-spt', rul: 'v-rul', his: 'v-his', sha: 'v-sha', mus: 'v-mus' };
+const tabs = { tab: 'v-tab', spt: 'v-spt', dra: 'v-dra', rul: 'v-rul', his: 'v-his', sha: 'v-sha', mus: 'v-mus' };
 function showTab(k) {
   Object.entries(tabs).forEach(([key, id]) => {
     $(id).hidden = key !== k;
@@ -499,7 +501,6 @@ function renderTable() {
   });
   h += `</div>`;
   h += renderRace(cur);
-  h += renderPicks(cur);
 
   // Saison-Rekorde
   const all = [];
@@ -744,7 +745,7 @@ function renderMuseum() {
 
 const poW = Object.keys(PO).map(Number);
 $('stand').textContent = poW.length ? `Saison 2026 · Playoffs · nach Spieltag ${Math.max(...poW)}` : `Saison 2026 · nach Spieltag ${nW}`;
-renderTable(); renderWeeks(); renderHistory(); renderShame(); renderMuseum(); renderRules();
+$('v-dra').innerHTML = renderPicks(standings(nW)); renderTable(); renderWeeks(); renderHistory(); renderShame(); renderMuseum(); renderRules();
 let start = 'tab';
 try { const s = localStorage.getItem('nflgt-tab'); if (s && tabs[s]) start = s; } catch (e) {}
 showTab(start);
