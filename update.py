@@ -73,10 +73,13 @@ todo = [w for w in done if str(w) not in store(w)]
 if have and have[-1] in done:
     todo = sorted(set(todo + [have[-1]]))      # letzte Woche erneut (Stat-Korrekturen)
 print("abgeschlossen:", done, "| vorhanden:", have, "| berechne:", todo)
-if not todo and D.get("live") is None and not picks_changed:
+# Playoffs: Vorschau auf den nächsten offenen Playoff-Spieltag (Aufstellungen, Prognosen, Verletzungen)
+next_po = next((w for w in PO_WEEKS if not complete(w)), None)
+need_preview = next_po is not None and len(D["weeks"]) >= REG_WEEKS
+if not todo and D.get("live") is None and not picks_changed and not need_preview and D.get("preview") is None:
     print("nichts zu tun"); sys.exit(0)
 
-players = get("https://api.sleeper.app/v1/players/nfl") if todo else {}
+players = get("https://api.sleeper.app/v1/players/nfl") if (todo or need_preview) else {}
 def pos(pid):
     p = players.get(pid)
     if p and p.get("position"):
@@ -105,6 +108,62 @@ for w in todo:
                      "opt": round(opt, 2), "bench": round(sum(pp.values()) - x["points"], 2)})
     store(w)[str(w)] = rows
     print(f"Woche {w}:", ", ".join(f"{r['team']} {r['pts']}" for r in sorted(rows, key=lambda r: -r["pts"])))
+
+def seeds14():
+    acc = {t: [0, 0.0] for t in D["teams"]}
+    for w in range(1, REG_WEEKS + 1):
+        for i, r in enumerate(sorted(D["weeks"][str(w)], key=lambda r: -r["pts"])):
+            acc[r["team"]][0] += len(acc) - 1 - i; acc[r["team"]][1] += r["pts"]
+    return sorted(acc, key=lambda t: (-acc[t][0], -acc[t][1]))
+
+def build_preview(week, alive):
+    rp = get(f"https://api.sleeper.com/projections/nfl/{SEASON}/{week}?season_type=regular"
+             "&position[]=QB&position[]=RB&position[]=WR&position[]=TE&position[]=DEF")
+    proj = {p["player_id"]: round((p.get("stats") or {}).get("pts_half_ppr") or 0, 1) for p in rp}
+    games = [g for g in sched if g.get("week") == week]
+    opp = {}
+    for g in games:
+        opp[g["home"]] = "vs " + g["away"]; opp[g["away"]] = "@ " + g["home"]
+    slots = ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "FLEX", "DEF"]
+    nm = lambda pid: (players.get(pid, {}).get("first_name", "")[:1] + ". " + players.get(pid, {}).get("last_name", "")) if pid.isdigit() else pid + " D/ST"
+    out = {"week": week, "asof": datetime.datetime.now(datetime.timezone.utc).strftime("%d.%m.%Y"), "teams": {}, "games": []}
+    count = {}
+    for r in sleeper(f"league/{LEAGUE}/rosters"):
+        t = team_of[r["roster_id"]]
+        if t not in alive:
+            continue
+        st = r.get("starters") or []
+        rows, tot = [], 0
+        for i, pid in enumerate(st):
+            p = players.get(pid, {}); nfl = p.get("team") or ("" if pid.isdigit() else pid)
+            pj = proj.get(pid, 0); tot += pj
+            rows.append([slots[i] if i < len(slots) else "BN", "– leer –" if pid == "0" else nm(pid), p.get("position") or "DEF", nfl,
+                         opp.get(nfl, "spielfrei"), pj, p.get("injury_status") or ""])
+            if nfl in opp:
+                count[nfl] = count.get(nfl, 0) + 1
+        bench = sorted([[nm(pid), players.get(pid, {}).get("position") or "DEF", proj.get(pid, 0), players.get(pid, {}).get("injury_status") or ""]
+                        for pid in (r.get("players") or []) if pid not in st], key=lambda x: -x[2])[:3]
+        out["teams"][t] = {"proj": round(tot, 1), "rows": rows, "bench": bench}
+    for g in games:
+        out["games"].append([g["away"], g["home"], g.get("date"), count.get(g["home"], 0) + count.get(g["away"], 0)])
+    out["games"].sort(key=lambda x: (-x[3], x[2] or ""))
+    return out
+
+if need_preview:
+    sd = seeds14()
+    if next_po == 15:
+        alive = sd[:6]
+    else:
+        mid = sd[2:6]
+        p15 = {r["team"]: r["pts"] for r in D["playoffs"].get("15", [])}
+        alive = sd[:2] + sorted(mid, key=lambda t: -p15.get(t, 0))[:2]
+    pv = build_preview(next_po, alive)
+    old = D.get("preview") or {}
+    if {k: v for k, v in old.items() if k != "asof"} != {k: v for k, v in pv.items() if k != "asof"}:
+        D["preview"] = pv
+        print("Vorschau Spieltag", next_po, ":", {t: x["proj"] for t, x in pv["teams"].items()})
+elif D.get("preview") is not None:
+    D["preview"] = None
 
 D["live"] = None
 new = html[:m.start(1)] + json.dumps(D, ensure_ascii=False) + html[m.end(1):]
