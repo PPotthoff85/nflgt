@@ -23,7 +23,7 @@ h1,h2,h3{margin:0;font-family:var(--f-display);text-wrap:balance}
 h1{font-weight:800;font-size:clamp(46px,12vw,68px);line-height:.95;text-transform:uppercase;letter-spacing:.01em;margin-top:4px}
 .sub{color:var(--ink2);font-family:var(--f-display);font-weight:600;font-size:clamp(18px,4.6vw,24px);letter-spacing:.06em;text-transform:uppercase;margin-top:6px}
 nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:linear-gradient(var(--bg) 75%,transparent);padding-block:8px 10px;margin-inline:-16px;padding-inline:16px}
-.tabs{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;background:var(--card);padding:5px;border-radius:14px}
+.tabs{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;background:var(--card);padding:5px;border-radius:14px}
 .tab{appearance:none;border:0;background:transparent;color:var(--ink2);font:600 15px var(--f-body);padding:10px 4px;border-radius:10px;cursor:pointer}
 .tab[aria-selected=true]{background:var(--accent);color:var(--accent-ink)}
 .tab:focus-visible,.row:focus-visible,.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -100,6 +100,50 @@ nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:linear
 .rcl.own b{background:var(--accent);color:var(--accent-ink)}
 .rcl.help b{background:var(--blue-bg);color:#cfe2ff}
 .card.po{border:1px solid var(--accent)}
+/* Playoff-Seite */
+.poh{display:flex;align-items:center;gap:14px}
+.poh .cup{font-size:46px;line-height:1}
+.poh .t{font-family:var(--f-display);font-weight:800;font-size:30px;text-transform:uppercase;letter-spacing:.03em;line-height:1}
+.poh .s{color:var(--ink2);font-size:14px;margin-top:4px}
+.steps{display:flex;gap:6px;margin-top:14px}
+.steps div{flex:1;border-radius:10px;padding:7px 8px;background:var(--card2);color:var(--ink3);font:700 12px var(--f-display);letter-spacing:.06em;text-transform:uppercase;text-align:center}
+.steps div.on{background:var(--accent);color:var(--accent-ink)} .steps div.dn{background:var(--good-bg);color:var(--good)}
+.brk{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr) 22px 120px;align-items:center;gap:6px;margin-top:4px}
+.bcol{display:flex;flex-direction:column;gap:10px;min-width:0}
+.bbox{background:var(--card2);border-radius:12px;padding:8px 10px;min-width:0}
+.bbox .bh{font:700 11.5px var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);margin-bottom:4px;display:flex;justify-content:space-between;gap:6px}
+.bbox.gold{box-shadow:inset 0 0 0 1px var(--accent)}
+.bt{display:grid;grid-template-columns:20px 26px minmax(0,1fr) auto;gap:6px;align-items:center;padding:4px 0;border-top:1px solid var(--line)}
+.bt:first-of-type{border-top:0}
+.bt .sd{font:800 14px var(--f-display);color:var(--ink3);text-align:center}
+.bt .logo{width:26px;height:26px}
+.bt .nm{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt .sc{font:800 16px var(--f-display);font-variant-numeric:tabular-nums;text-align:right}
+.bt.out{opacity:.45} .bt.win .nm{color:var(--good)}
+.bt.tbd .nm{color:var(--ink3);font-weight:500;font-style:italic}
+.arr{color:var(--ink3);font:800 20px var(--f-display);text-align:center}
+.champ{background:linear-gradient(160deg,#3a2f12,var(--card2));border-radius:14px;padding:12px 8px;text-align:center;box-shadow:inset 0 0 0 1px var(--accent)}
+.champ .c{font-size:34px;line-height:1}
+.champ .k{font:700 11.5px var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-top:4px}
+.champ .w{font-weight:700;font-size:14px;margin-top:6px;overflow-wrap:anywhere}
+.champ .logo{width:46px;height:46px;margin:6px auto 0}
+.pt{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+.ptc{background:var(--card2);border-radius:14px;padding:12px;min-width:0}
+.ptc .hd{display:flex;align-items:center;gap:10px}
+.ptc .sd{font:800 30px var(--f-display);color:var(--accent);width:26px;text-align:center;line-height:1}
+.ptc .logo{width:40px;height:40px;flex:none}
+.ptc .nm{font-weight:700;font-size:16px;line-height:1.15;overflow-wrap:anywhere}
+.ptc .mg{color:var(--ink3);font-size:12.5px}
+.ptc dl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:10px 0 0}
+.ptc dt{font:700 10.5px var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
+.ptc dd{margin:0;font:800 19px var(--f-display);font-variant-numeric:tabular-nums}
+.ptc .hx{font-size:12.5px;color:var(--ink2);margin-top:8px}
+.ptc .sp{display:flex;gap:3px;align-items:flex-end;height:28px;margin-top:8px}
+.ptc .sp i{flex:1;background:var(--blue);border-radius:2px 2px 0 0;min-height:2px;opacity:.75}
+.ptc .sp i.l{background:var(--accent);opacity:1}
+.potz{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--accent);border-radius:16px;padding:12px 14px;margin-top:12px;cursor:pointer;width:100%;color:inherit;font:inherit;text-align:left}
+.potz .c{font-size:28px} .potz b{font-family:var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)} .potz span{color:var(--ink2);font-size:13.5px}
+@media (max-width:640px){.brk{grid-template-columns:1fr}.arr{transform:rotate(90deg);height:18px}.champ{max-width:220px;margin:0 auto}}
 /* Historie */
 .hero{display:flex;align-items:center;gap:16px}
 .hero .big{font-family:var(--f-display);font-weight:800;font-size:84px;line-height:.85;color:var(--accent)}
@@ -215,6 +259,7 @@ nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:linear
   <nav>
     <div class="tabs" role="tablist" aria-label="Bereiche">
       <button class="tab" role="tab" id="t-tab" aria-controls="v-tab" aria-selected="true">Tabelle</button>
+      <button class="tab" role="tab" id="t-po" aria-controls="v-po" aria-selected="false">Playoffs</button>
       <button class="tab" role="tab" id="t-spt" aria-controls="v-spt" aria-selected="false">Spieltage</button>
       <button class="tab" role="tab" id="t-dra" aria-controls="v-dra" aria-selected="false">Draft</button>
       <button class="tab" role="tab" id="t-rul" aria-controls="v-rul" aria-selected="false">Regeln</button>
@@ -225,6 +270,7 @@ nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:linear
   </nav>
 
   <section id="v-tab" role="tabpanel" aria-labelledby="t-tab"></section>
+  <section id="v-po" role="tabpanel" aria-labelledby="t-po" hidden></section>
   <section id="v-spt" role="tabpanel" aria-labelledby="t-spt" hidden></section>
   <section id="v-dra" role="tabpanel" aria-labelledby="t-dra" hidden></section>
   <section id="v-rul" role="tabpanel" aria-labelledby="t-rul" hidden></section>
@@ -462,8 +508,96 @@ function renderPlayoffs() {
   return h + `</div>`;
 }
 
+/* ---------- Playoff-Seite ---------- */
+function renderPoTeaser() {
+  if (nW < REG) return '';
+  const s = standings(REG);
+  return `<button class="potz" type="button"><span class="c">🏆</span><div><b>Playoffs laufen</b><br><span>${s.slice(0, 6).map((r) => r.team).join(' · ')}. Alles dazu im Reiter Playoffs.</span></div></button>`;
+}
+function renderPlayoffPage() {
+  if (nW < REG) {
+    const cur = standings(nW);
+    return `<div class="card"><div class="poh"><span class="cup">🏆</span><div><div class="t">Playoffs 2026</div><div class="s">Starten nach Spieltag ${REG}. Bis dahin zählt das Rennen im Reiter Tabelle.</div></div></div></div>` + renderRace(cur);
+  }
+  const seeds = standings(REG);
+  const L = D.live;
+  const liveOf = (w, t) => { if (!L || L.week !== w) return null; const r = L.rows.find((x) => x[0] === t); return r ? { p: r[1], fc: r[4] } : null; };
+  const pts = (w, t) => { const r = (PO[w] || []).find((x) => x.team === t); return r ? r.pts : null; };
+  const nm = (t) => `${D.teams[t].mgr}`;
+  // Ausscheidung Spieltag 15
+  const mid = seeds.slice(2, 6).map((r) => ({ ...r, p: pts(15, r.team), lv: liveOf(15, r.team) }));
+  const has15 = mid.every((r) => r.p !== null);
+  const live15 = !has15 && mid.some((r) => r.lv);
+  const midS = mid.slice();
+  if (has15) midS.sort((a, b) => b.p - a.p); else if (live15) midS.sort((a, b) => (b.lv ? b.lv.p : 0) - (a.lv ? a.lv.p : 0));
+  const adv = has15 ? midS.slice(0, 2).map((r) => r.team) : [];
+  const bt = (sd, t, sc, cls = '') => `<div class="bt ${cls}"><span class="sd">${sd}</span>${t ? logo(t) : '<span></span>'}<span class="nm">${t || 'Sieger Ausscheidung'}</span><span class="sc">${sc}</span></div>`;
+  const elim = `<div class="bbox"><div class="bh"><span>Spieltag 15 · Ausscheidung</span>${live15 ? '<span style="color:#7fb2ff">LIVE</span>' : ''}</div>
+    ${midS.map((r) => bt(r.pos, r.team, has15 ? de(r.p) : r.lv ? de(r.lv.p) : '', has15 ? (adv.includes(r.team) ? 'win' : 'out') : '')).join('')}
+    <div class="note" style="margin-top:4px">Die zwei Punktbesten kommen weiter.</div></div>`;
+  const bye = `<div class="bbox gold"><div class="bh"><span>Freilos</span></div>${seeds.slice(0, 2).map((r) => bt(r.pos, r.team, '')).join('')}
+    <div class="note" style="margin-top:4px">Platz 1 und 2 der Hauptrunde.</div></div>`;
+  // Finale 16 + 17
+  const four = [...seeds.slice(0, 2).map((r) => r.team), ...adv];
+  const fin = four.map((t) => {
+    const a = pts(16, t), b = pts(17, t), la = liveOf(16, t), lb = liveOf(17, t);
+    const sa = a !== null ? a : la ? la.p : null, sb = b !== null ? b : lb ? lb.p : null;
+    return { t, a: sa, b: sb, s: (sa || 0) + (sb || 0) };
+  });
+  const started = fin.some((x) => x.a !== null);
+  const done = four.length === 4 && four.every((t) => pts(17, t) !== null);
+  if (started) fin.sort((x, y) => y.s - x.s);
+  const seedOf = (t) => seeds.find((r) => r.team === t).pos;
+  let finRows = fin.map((x, i) => bt(seedOf(x.t), x.t, started ? de(x.s) : '', done ? (i === 0 ? 'win' : '') : '')).join('');
+  for (let i = four.length; i < 4; i++) finRows += bt('', null, '', 'tbd');
+  const final = `<div class="bbox gold"><div class="bh"><span>Finale · Spieltag 16 + 17</span>${started && !done ? '<span>Zwischenstand</span>' : ''}</div>${finRows}
+    <div class="note" style="margin-top:4px">Punkte beider Spieltage addiert.</div></div>`;
+  const champ = done ? `<div class="champ"><div class="c">🏆</div><div class="k">Meister 2026</div>${logo(fin[0].t)}<div class="w">${fin[0].t}</div><div class="note">Vize: ${fin[1].t}</div></div>`
+    : `<div class="champ"><div class="c">🏆</div><div class="k">Meister 2026</div><div class="w" style="color:var(--ink3);font-weight:500">steht nach Spieltag 17 fest</div></div>`;
+  const phase = done ? 3 : started ? 2 : has15 ? 2 : 1;
+  const steps = ['Spieltag 15', 'Spieltag 16', 'Spieltag 17'].map((s, i) => {
+    const w = 15 + i, ok = w === 15 ? has15 : four.length === 4 && four.every((t) => pts(w, t) !== null);
+    const on = !ok && (L && L.week === w || (!ok && (w === 15 || (w === 16 && has15) || (w === 17 && four.every((t) => pts(16, t) !== null)))));
+    return `<div class="${ok ? 'dn' : on ? 'on' : ''}">${s}${ok ? ' ✓' : ''}</div>`;
+  });
+  let firstOn = false;
+  const steps2 = steps.map((s) => { if (s.includes('class="on"')) { if (firstOn) return s.replace('class="on"', 'class=""'); firstOn = true; } return s; }).join('');
+  const status = done ? `${fin[0].t} ist Meister 2026.` : started ? 'Das Finale läuft: Spieltag 16 und 17 werden addiert.' : has15 ? `${adv.join(' und ')} sind weiter. Das Finale startet mit Spieltag 16.` : 'Als Nächstes: die Ausscheidung an Spieltag 15.';
+  let h = `<div class="card po"><div class="poh"><span class="cup">🏆</span><div><div class="t">Playoffs 2026</div><div class="s">${status}</div></div></div>
+    <div class="steps">${steps2}</div></div>`;
+  h += `<div class="card"><div class="ctitle">Turnierbaum</div><div class="brk">
+    <div class="bcol">${elim}${bye}</div><div class="arr">›</div><div class="bcol">${final}</div><div class="arr">›</div>${champ}</div></div>`;
+  // Teilnehmer
+  const yrs = D.years;
+  const cards = seeds.slice(0, 6).map((r) => {
+    const mgr = D.teams[r.team].mgr, car = D.career[mgr] || '';
+    const titles = yrs.filter((y, i) => car[i] === 'C'), vice = (car.match(/F/g) || []).length, po = (car.match(/[CFP]/g) || []).length, seasons = car.replace(/-/g, '').length;
+    const avg = r.tot / REG, l4 = r.pts.slice(-4).reduce((a, b) => a + b, 0) / 4, best = Math.max(...r.pts), mx = best;
+    const hist = seasons ? `${titles.length ? `${titles.length}× Meister (${titles.join(', ')})` : 'Noch kein Titel'}${vice ? `, ${vice}× Vize` : ''}. Playoffs in ${po} von ${seasons} Jahren.` : 'Erste Saison, erste Playoffs.';
+    const spark = r.pts.map((p, i) => `<i class="${i >= REG - 4 ? 'l' : ''}" style="height:${Math.max(6, (100 * p) / mx).toFixed(0)}%" title="Spieltag ${i + 1}: ${de(p)}"></i>`).join('');
+    const where = r.pos <= 2 ? 'Freilos bis ins Finale' : 'Ausscheidung an Spieltag 15';
+    return `<div class="ptc"><div class="hd"><span class="sd">${r.pos}</span>${logo(r.team)}<div style="min-width:0"><div class="nm">${r.team}</div><div class="mg">${mgr} · ${where}</div></div></div>
+      <dl><div><dt>Rangpkt.</dt><dd>${r.rp}</dd></div><div><dt>Schnitt</dt><dd>${de(avg, 1)}</dd></div><div><dt>Letzte 4</dt><dd style="color:${l4 >= avg ? 'var(--good)' : 'var(--crit)'}">${de(l4, 1)}</dd></div></dl>
+      <div class="sp" aria-label="Punkte je Spieltag">${spark}</div>
+      <div class="hx">${hist}</div></div>`;
+  }).join('');
+  h += `<div class="card"><div class="ctitle">Die sechs Playoff-Teams</div><div class="pt">${cards}</div>
+    <p class="foot" style="margin-top:10px">Balken = Punkte je Spieltag der Hauptrunde, gold = die letzten vier. „Letzte 4“ grün, wenn das Team zuletzt über seinem Saisonschnitt lag.</p></div>`;
+  // Knapp vorbei
+  const sixth = seeds[5], seventh = seeds[6];
+  if (seventh && seventh.rp === sixth.rp) {
+    h += `<div class="card"><div class="ctitle">So knapp war es</div><p style="margin:0;font-size:14.5px;line-height:1.55">${seventh.team} und ${sixth.team} haben beide <b>${sixth.rp} Rangpunkte</b>. Den letzten Playoff-Platz entschieden die Gesamtpunkte: ${de(sixth.tot, 1)} zu ${de(seventh.tot, 1)}, also <b>${de(sixth.tot - seventh.tot, 1)} Punkte</b> Unterschied nach 14 Spieltagen. ${seventh.team} gewann den letzten Spieltag sogar mit ${de(seventh.pts[REG - 1])} Punkten. Es hat nicht gereicht.</p></div>`;
+  }
+  // Draft-Folgen
+  const out = seeds.slice(6).slice().reverse();
+  h += `<div class="card"><div class="ctitle">Draft 2027 · schon fix</div><p class="note" style="margin:0 0 6px">Wer die Playoffs verpasst hat, kennt seine Draft-Position schon. Die Positionen 5 bis 10 entscheiden sich in den Playoffs.</p>
+    ${out.map((r, i) => `<div class="wr"><div class="n">${i + 1}</div><div>${logo(r.team)}</div><div style="min-width:0"><div class="name">${r.team}</div><div class="m">Platz ${r.pos} der Hauptrunde · ${r.rp} RP</div></div><div></div></div>`).join('')}</div>`;
+  h += `<p class="foot">Modus: Platz 1 und 2 haben ein Freilos. Die Plätze 3 bis 6 spielen an Spieltag 15 die zwei weiteren Finalisten aus, die zwei Punktbesten kommen weiter. Die letzten Vier spielen das Finale über Spieltag 16 und 17, die Punkte werden addiert. Die meisten Punkte holen den Titel, Platz 2 wird Vizemeister.</p>`;
+  return h;
+}
+
 /* ---------- Reiter ---------- */
-const tabs = { tab: 'v-tab', spt: 'v-spt', dra: 'v-dra', rul: 'v-rul', his: 'v-his', sha: 'v-sha', mus: 'v-mus' };
+const tabs = { tab: 'v-tab', po: 'v-po', spt: 'v-spt', dra: 'v-dra', rul: 'v-rul', his: 'v-his', sha: 'v-sha', mus: 'v-mus' };
 function showTab(k) {
   Object.entries(tabs).forEach(([key, id]) => {
     $(id).hidden = key !== k;
@@ -518,7 +652,8 @@ function renderTable() {
     <div class="tile"><div class="k">Am meisten verschenkt</div><div class="v">${de(waste.opt - waste.pts, 1)}</div><div class="d">${waste.team} · Sp. ${waste.w}: mit optimaler Aufstellung wären es ${de(waste.opt, 1)} gewesen</div></div>
     <div class="tile"><div class="k">Beste Aufstellung</div><div class="v">${de(eff.e * 100, 1)}%</div><div class="d">${eff.t} holt im Schnitt so viel vom Möglichen</div></div>
   </div></div>`;
-  $('v-tab').innerHTML = renderPlayoffs() + h;
+  $('v-tab').innerHTML = renderPoTeaser() + h;
+  const tz = $('v-tab').querySelector('.potz'); if (tz) tz.addEventListener('click', () => { showTab('po'); window.scrollTo(0, 0); });
   $('v-tab').querySelectorAll('.row').forEach((b) => b.addEventListener('click', () => {
     const d = b.nextElementSibling;
     d.hidden = !d.hidden;
@@ -745,8 +880,8 @@ function renderMuseum() {
 
 const poW = Object.keys(PO).map(Number);
 $('stand').textContent = poW.length ? `Saison 2026 · Playoffs · nach Spieltag ${Math.max(...poW)}` : `Saison 2026 · nach Spieltag ${nW}`;
-$('v-dra').innerHTML = renderPicks(standings(nW)); renderTable(); renderWeeks(); renderHistory(); renderShame(); renderMuseum(); renderRules();
-let start = 'tab';
+$('v-dra').innerHTML = renderPicks(standings(nW)); renderTable(); $('v-po').innerHTML = renderPlayoffPage(); renderWeeks(); renderHistory(); renderShame(); renderMuseum(); renderRules();
+let start = nW >= REG ? 'po' : 'tab';
 try { const s = localStorage.getItem('nflgt-tab'); if (s && tabs[s]) start = s; } catch (e) {}
 showTab(start);
 </script>
