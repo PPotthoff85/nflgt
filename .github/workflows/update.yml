@@ -7,6 +7,7 @@ on:
     - cron: "0 4-22/2 * * 2"   # Dienstag alle zwei Stunden (UTC)
     - cron: "0 5,11,17 * * 3"  # Mittwoch dreimal
     - cron: "0 9 * * 4"        # Donnerstag früh, letzte Rettung
+    - cron: "0 8 * * 6,0"      # Samstag und Sonntag: Playoff-Vorschau (Aufstellungen, Verletzungen) auffrischen
   workflow_dispatch:       # Knopf "Run workflow" für ein Update von Hand
   push:
     branches: [main]       # Änderungen am Portal sofort veröffentlichen
