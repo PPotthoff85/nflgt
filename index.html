@@ -150,6 +150,24 @@ nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:linear
 .lu .pl small{display:block;color:var(--ink3);font-weight:400;font-size:11.5px}
 .lu .pl .pill{font-size:10.5px;margin-left:4px}
 .lu .pj{text-align:right;font:800 15px var(--f-display);font-variant-numeric:tabular-nums}
+.odt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.odt th{font:700 10.5px var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);text-align:right;padding:6px 6px;white-space:nowrap}
+.odt th:first-child{text-align:left}
+.odt td{padding:7px 6px;border-top:1px solid var(--line);text-align:right;font-size:14px;white-space:nowrap}
+.odt td:first-child{text-align:left}
+.odt td.big{font:800 20px var(--f-display);color:var(--accent)}
+.odt .tn{display:flex;align-items:center;gap:8px;min-width:0}.odt .tn .logo{width:26px;height:26px;flex:none}
+.odt tr.me td{background:rgba(127,178,255,.07)}
+.odsw{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.odsw button{font:700 12px var(--f-display);letter-spacing:.06em;text-transform:uppercase;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink2);cursor:pointer}
+.odsw button.on{background:var(--accent);color:#14161c;border-color:var(--accent)}
+.stk{display:flex;height:14px;border-radius:7px;overflow:hidden;min-width:120px}
+.stk i{display:block;height:100%}
+.ods{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.ostep{background:var(--card2);border-radius:12px;padding:12px 14px}
+.ostep .k{font:800 13px var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+.ostep p{margin:0;font-size:13.5px;line-height:1.5;color:var(--ink2)}
+.oscroll{overflow-x:auto}
 .h2h{border-collapse:collapse;margin-top:4px;font-variant-numeric:tabular-nums}
 .h2h th,.h2h td{padding:5px 8px;text-align:center;border-top:1px solid var(--line);font-size:13.5px}
 .h2h th{font-weight:600;color:var(--ink2);white-space:nowrap}
@@ -671,6 +689,116 @@ function wireBump(root) {
   });
 }
 
+/* ---------- Finalchancen ---------- */
+function oddsRng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function oddsModel(teams, S) {
+  const R = oddsRng(2026), N = 30000;
+  const gauss = () => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const st = {};
+  teams.forEach((t) => {
+    const p = S[t].pts, n = p.length, mu = p.reduce((a, b) => a + b, 0) / n;
+    const sd = Math.sqrt(p.reduce((a, b) => a + (b - mu) ** 2, 0) / (n - 1));
+    const w = p.map((_, i) => Math.pow(0.85, n - 1 - i)), ws = w.reduce((a, b) => a + b, 0);
+    const fm = p.reduce((a, b, i) => a + b * w[i], 0) / ws;
+    st[t] = { mu, sd, fm, p };
+  });
+  const draw = { A: (t) => 2 * st[t].mu + Math.SQRT2 * st[t].sd * gauss(),
+    B: (t) => { const p = st[t].p, i = Math.floor(R() * p.length); let j = Math.floor(R() * (p.length - 1)); if (j >= i) j++; return p[i] + p[j]; },
+    C: (t) => 2 * st[t].fm + Math.SQRT2 * st[t].sd * gauss() };
+  const out = { st, m: {}, place: {}, pair: {}, win: [], cond: {} };
+  teams.forEach((t) => { out.place[t] = [0, 0, 0, 0]; out.pair[t] = {}; teams.forEach((u) => (out.pair[t][u] = 0)); });
+  ['A', 'B', 'C'].forEach((k) => {
+    const hit = Object.fromEntries(teams.map((t) => [t, 0]));
+    for (let i = 0; i < N; i++) {
+      const s = teams.map((t) => [t, draw[k](t)]).sort((a, b) => b[1] - a[1]);
+      hit[s[0][0]]++;
+      s.forEach(([t], pl) => out.place[t][pl]++);
+      for (let a = 0; a < s.length; a++) for (let b = a + 1; b < s.length; b++) out.pair[s[a][0]][s[b][0]]++;
+      out.win.push(s[0][1]);
+    }
+    out.m[k] = Object.fromEntries(teams.map((t) => [t, (100 * hit[t]) / N]));
+  });
+  const tot = 3 * N;
+  teams.forEach((t) => { out.place[t] = out.place[t].map((x) => (100 * x) / tot); teams.forEach((u) => (out.pair[t][u] = (100 * out.pair[t][u]) / tot)); });
+  out.m.G = Object.fromEntries(teams.map((t) => [t, (out.m.A[t] + out.m.B[t] + out.m.C[t]) / 3]));
+  out.win.sort((a, b) => a - b);
+  const q = (f) => out.win[Math.floor(f * (out.win.length - 1))];
+  out.q = { q10: q(0.1), q50: q(0.5), q90: q(0.9) };
+  // Bedingte Titelchance: wenn Team t genau X Punkte holt
+  teams.forEach((t) => {
+    const others = teams.filter((u) => u !== t), mx = [];
+    for (let i = 0; i < N; i++) { const k = ['A', 'B', 'C'][i % 3]; mx.push(Math.max(...others.map((u) => draw[k](u)))); }
+    mx.sort((a, b) => a - b);
+    const cdf = (x) => { let lo = 0, hi = mx.length; while (lo < hi) { const m = (lo + hi) >> 1; if (mx[m] < x) lo = m + 1; else hi = m; } return (100 * lo) / mx.length; };
+    out.cond[t] = [200, 220, 240, 260, 280, 300].map((x) => [x, cdf(x)]);
+    out.cond[t].need50 = mx[Math.floor(0.5 * (mx.length - 1))]; out.cond[t].need80 = mx[Math.floor(0.8 * (mx.length - 1))];
+  });
+  return out;
+}
+function renderOdds(seeds, four, pending) {
+  const S = Object.fromEntries(seeds.map((r) => [r.team, r]));
+  const ME = 'iPaetUnicorns';
+  const scen = pending.length ? pending.map((p) => ({ key: p, teams: [...four, p] })) : [{ key: '', teams: four }];
+  if (!window._oddsSel || !scen.some((s) => s.key === window._oddsSel)) window._oddsSel = scen[0].key;
+  const sc = scen.find((s) => s.key === window._oddsSel);
+  window._oddsCache = window._oddsCache || {};
+  const O = window._oddsCache[sc.key] = window._oddsCache[sc.key] || oddsModel(sc.teams, S);
+  const teams = sc.teams.slice().sort((a, b) => O.m.G[b] - O.m.G[a]);
+  const sh = (t) => t.replace('Team ', '').replace('Forced Fumble Fuckers', 'FFF');
+  const pc = (x) => (x < 0.5 ? '<1' : x > 99.5 ? '>99' : Math.round(x)) + ' %';
+  const tn = (t) => `<div class="tn">${logo(t)}<span>${sh(t)}</span></div>`;
+  const COL = ['#f2c14e', '#9aa7bd', '#c58b52', '#3a4459'];
+  let h = `<div class="card" id="odds"><div class="ctitle">Finalchancen · hergeleitet aus der Hauptrunde</div>`;
+  if (pending.length) h += `<p class="note" style="margin:0 0 8px">Der vierte Finalist steht erst nach dem Montagsspiel fest. Wähle das Szenario:</p>
+    <div class="odsw">${scen.map((s) => `<button class="${s.key === sc.key ? 'on' : ''}" onclick="window._oddsSel='${s.key}';document.getElementById('odds').outerHTML=renderOdds(window._oddsSeeds,window._oddsFour,window._oddsPend)">mit ${sh(s.key)}</button>`).join('')}</div>`;
+  window._oddsSeeds = seeds; window._oddsFour = four; window._oddsPend = pending;
+  if (pending.length && four.includes(ME)) {
+    const both = scen.map((s) => { const o = window._oddsCache[s.key] = window._oddsCache[s.key] || oddsModel(s.teams, S); return [s.key, o.m.G[ME]]; });
+    h += `<p class="note" style="margin:0 0 10px">Für ${ME}: ${both.map(([k, p]) => `${pc(p)} Titelchance mit ${sh(k)}`).join(', ')}. Der schwächere vierte Finalist ist JohnnyC (Schnitt ${de(S.JohnnyC.tot / REG, 1)} gegen ${de(S.Grumpysmurfs.tot / REG, 1)}), deshalb hilft ${ME} ein Weiterkommen von Pascal.</p>`;
+  }
+  h += `<div class="oscroll"><table class="odt"><tr><th>Team</th><th>Titel</th><th>Vize</th><th>Platz 1–4</th><th>Schnitt</th><th>Zufalls-Wochen</th><th>Form</th></tr>
+    ${teams.map((t) => `<tr class="${t === ME ? 'me' : ''}"><td>${tn(t)}</td><td class="big">${pc(O.m.G[t])}</td><td>${pc(O.place[t][1])}</td>
+      <td><div class="stk">${O.place[t].map((x, i) => `<i title="Platz ${i + 1}: ${pc(x)}" style="width:${x}%;background:${COL[i]}"></i>`).join('')}</div></td><td>${pc(O.m.A[t])}</td><td>${pc(O.m.B[t])}</td><td>${pc(O.m.C[t])}</td></tr>`).join('')}
+  </table></div>
+  <p class="foot" style="margin-top:8px">Je ${de(30000, 0)} simulierte Finals pro Methode, „Titel“ ist der Mittelwert der drei Methoden rechts (Erklärung darunter). Balken: Gold = Platz 1, Silber = 2, Bronze = 3, dunkel = 4.</p></div>`;
+  // Herleitung
+  h += `<div class="card"><div class="ctitle">So entstehen die Zahlen</div><div class="ods">
+    <div class="ostep"><div class="k">1 · Schnitt + Streuung</div><p>Jedes Team bekommt pro Finalwoche seinen Saisonschnitt plus einen Zufallsausschlag in der Größe seiner eigenen Streuung. Zwei Wochen addiert: Erwartung = 2 × Schnitt, Streuung wächst nur um den Faktor 1,41, weil sich gute und schlechte Wochen teilweise ausgleichen.</p></div>
+    <div class="ostep"><div class="k">2 · Zufalls-Wochen</div><p>Keine Formel: Für jedes Team werden zwei echte Spieltage aus der Hauptrunde zufällig gezogen und addiert. So zählt die tatsächliche Verteilung, inklusive aller Ausreißer nach oben und unten.</p></div>
+    <div class="ostep"><div class="k">3 · Form</div><p>Wie Methode 1, aber jüngere Spieltage zählen mehr. Jede Woche zurück wiegt 15 % weniger, Spieltag 14 zählt also gut fünfmal so viel wie Spieltag 4.</p></div>
+    <div class="ostep"><div class="k">Was nicht drin ist</div><p>Kaderwechsel, Verletzungen, Gegner-Defenses und Wetter. Das liefert die Aufstellungsvorschau vor jedem Finalspieltag. Die Spieltage werden als unabhängig angenommen.</p></div>
+  </div>
+  <div class="oscroll" style="margin-top:12px"><table class="odt"><tr><th>Team</th><th>Schnitt</th><th>Streuung</th><th>Form-Schnitt</th><th>Erwartung 2 Wo.</th><th>80 % liegen zwischen</th></tr>
+    ${teams.map((t) => { const s = O.st[t], lo = 2 * s.mu - 1.2816 * Math.SQRT2 * s.sd, hi = 2 * s.mu + 1.2816 * Math.SQRT2 * s.sd;
+      return `<tr class="${t === ME ? 'me' : ''}"><td>${tn(t)}</td><td>${de(s.mu, 1)}</td><td>± ${de(s.sd, 1)}</td><td style="color:${s.fm >= s.mu ? 'var(--good)' : 'var(--crit)'}">${de(s.fm, 1)}</td><td><b>${de(2 * s.mu, 1)}</b></td><td>${de(lo, 0)} – ${de(hi, 0)}</td></tr>`; }).join('')}
+  </table></div>
+  <p class="foot" style="margin-top:8px">Streuung = Standardabweichung der 14 Hauptrunden-Spieltage. Die Erwartungen liegen nur ${de(Math.max(...teams.map((t) => 2 * O.st[t].mu)) - Math.min(...teams.map((t) => 2 * O.st[t].mu)), 1)} Punkte auseinander, die Streuung über zwei Wochen beträgt rund ${de(Math.SQRT2 * teams.reduce((a, t) => a + O.st[t].sd, 0) / teams.length, 0)} Punkte. Deshalb ist das Finale fast ein Münzwurf mit leichter Schlagseite.</p></div>`;
+  // Siegpunktzahl + was braucht man
+  const me = sc.teams.includes(ME) ? ME : teams[0];
+  h += `<div class="card"><div class="ctitle">Wie viele Punkte reichen für den Titel?</div><div class="tiles">
+    <div class="tile"><div class="k">Typische Siegerpunktzahl</div><div class="v">${de(O.q.q50, 0)}</div><div class="d">Median aller Simulationen. In 80 % der Fälle liegt sie zwischen ${de(O.q.q10, 0)} und ${de(O.q.q90, 0)}.</div></div>
+    <div class="tile"><div class="k">${sh(me)}: 50 %-Marke</div><div class="v">${de(O.cond[me].need50, 0)}</div><div class="d">Mit so vielen Punkten aus beiden Wochen gewinnt ${sh(me)} in der Hälfte der Fälle.</div></div>
+    <div class="tile"><div class="k">${sh(me)}: 80 %-Marke</div><div class="v">${de(O.cond[me].need80, 0)}</div><div class="d">Ab hier ist der Titel ziemlich sicher. Zum Vergleich: Matti gewann 2025 mit 319,88, Jan 2024 mit 299,30.</div></div>
+  </div>
+  <div class="oscroll" style="margin-top:12px"><table class="odt"><tr><th>Team</th>${O.cond[me].map(([x]) => `<th>bei ${x}</th>`).join('')}</tr>
+    ${teams.map((t) => `<tr class="${t === ME ? 'me' : ''}"><td>${tn(t)}</td>${O.cond[t].map(([x, p]) => `<td style="color:${p >= 50 ? 'var(--good)' : 'var(--ink2)'}">${pc(p)}</td>`).join('')}</tr>`).join('')}
+  </table></div>
+  <p class="foot" style="margin-top:8px">Lesebeispiel: Holt ein Team in Spieltag 16 und 17 zusammen 260 Punkte, gewinnt es mit der angegebenen Wahrscheinlichkeit den Titel.</p></div>`;
+  // Direktvergleich
+  h += `<div class="card"><div class="ctitle">Wer schlägt wen über zwei Wochen?</div><p class="note" style="margin:0 0 6px">Chance, dass das Team in der Zeile nach Spieltag 17 vor dem Team in der Spalte liegt.</p>
+    <div class="oscroll"><table class="h2h"><tr><th></th>${teams.map((t) => `<th>${logo(t)}</th>`).join('')}</tr>
+    ${teams.map((r) => `<tr><th style="text-align:left">${sh(r)}</th>${teams.map((c) => r === c ? '<td class="x">·</td>' : `<td class="${O.pair[r][c] >= 50 ? 'w' : 'l'}">${Math.round(O.pair[r][c])}</td>`).join('')}</tr>`).join('')}
+    </table></div></div>`;
+  // Hauptrunden-Fakten
+  const fen = (t) => { const p = S[t].pts, s = []; for (let i = 0; i + 1 < p.length; i++) s.push(p[i] + p[i + 1]); return s; };
+  const thr = Math.round(O.q.q50 / 5) * 5;
+  const big = (t) => S[t].pts.filter((x) => x >= 140).length, low = (t) => S[t].pts.filter((x) => x < 90).length;
+  h += `<div class="card"><div class="ctitle">Was die Hauptrunde dazu sagt</div><div class="oscroll"><table class="odt"><tr><th>Team</th><th>Wochen ≥ 140</th><th>Wochen &lt; 90</th><th>Fenster ≥ ${thr}</th><th>Bestes Fenster</th><th>Schlechtestes</th></tr>
+    ${teams.map((t) => { const f = fen(t); return `<tr class="${t === ME ? 'me' : ''}"><td>${tn(t)}</td><td>${big(t)}×</td><td>${low(t)}×</td><td>${f.filter((x) => x >= thr).length} von ${f.length}</td><td>${de(Math.max(...f), 1)}</td><td>${de(Math.min(...f), 1)}</td></tr>`; }).join('')}
+  </table></div><p class="foot" style="margin-top:8px">Fenster = zwei aufeinanderfolgende Spieltage, also genau das Finalformat. ${thr} ist die gerundete typische Siegerpunktzahl von oben.</p></div>`;
+  return h;
+}
+
 /* ---------- Finalseite ---------- */
 function renderFinal(seeds, four, pending) {
   const teams = [...four, ...pending];
@@ -773,7 +901,7 @@ function renderPlayoffPage() {
     <div class="steps">${steps2}</div></div>`;
   h += `<div class="card"><div class="ctitle">Turnierbaum</div><div class="brk">
     <div class="bcol">${elim}${bye}</div><div class="arr">›</div><div class="bcol">${final}</div><div class="arr">›</div>${champ}</div></div>`;
-  if (has15 || PS) h += renderFinal(seeds, four, has15 ? [] : PS.pending || []);
+  if (has15 || PS) { h += renderFinal(seeds, four, has15 ? [] : PS.pending || []); h += renderOdds(seeds, four, has15 ? [] : PS.pending || []); }
   h += renderPreview(seeds);
   // Teilnehmer
   const yrs = D.years;
