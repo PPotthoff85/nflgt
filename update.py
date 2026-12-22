@@ -165,6 +165,51 @@ if need_preview:
 elif D.get("preview") is not None:
     D["preview"] = None
 
+def build_finproj(alive):
+    """Beste mögliche Aufstellung der Finalisten für Spieltag 16 und 17 (Grundlage der Titelchancen)."""
+    out = {t: {} for t in alive}
+    for week in (16, 17):
+        rp = get(f"https://api.sleeper.com/projections/nfl/{SEASON}/{week}?season_type=regular"
+                 "&position[]=QB&position[]=RB&position[]=WR&position[]=TE&position[]=DEF")
+        proj = {p["player_id"]: (p.get("stats") or {}).get("pts_half_ppr") or 0 for p in rp}
+        opp = {}
+        for g in sched:
+            if g.get("week") == week:
+                opp[g["home"]] = "vs " + g["away"]; opp[g["away"]] = "@ " + g["home"]
+        for r in sleeper(f"league/{LEAGUE}/rosters"):
+            t = team_of[r["roster_id"]]
+            if t not in alive:
+                continue
+            cand = []
+            for pid in r.get("players") or []:
+                p = players.get(pid, {}); d = not pid.isdigit(); nfl = pid if d else p.get("team")
+                inj = "" if d else (p.get("injury_status") or "")
+                pj = 0 if nfl not in opp or inj in ("Out", "IR", "Sus", "PUP") else round(proj.get(pid, 0), 1)
+                cand.append({"id": pid, "n": pid + " D" if d else p.get("full_name", pid), "p": "DEF" if d else p.get("position"), "t": nfl, "pj": pj, "i": inj})
+            used, rows, q = set(), [], []
+            for s in ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "FLEX", "DEF"]:
+                ok = [c for c in cand if c["id"] not in used and (c["p"] in ("RB", "WR", "TE") if s == "FLEX" else c["p"] == s)]
+                if ok:
+                    b = max(ok, key=lambda c: c["pj"]); used.add(b["id"])
+                    rows.append([s, b["n"], b["p"], b["t"], opp.get(b["t"], "spielfrei"), b["pj"], b["i"], ""])
+            for s, n, pos, _, _, pj, inj, _ in rows:
+                if inj == "Questionable":
+                    ok = [c for c in cand if c["id"] not in used and (c["p"] == pos or (s in ("RB", "WR", "FLEX") and c["p"] in ("RB", "WR", "TE")))]
+                    b = max(ok, key=lambda c: c["pj"], default=None)
+                    if b: used.add(b["id"])
+                    q.append([n, pj, b["n"] if b else "", b["pj"] if b else 0])
+            out[t][str(week)] = {"proj": round(sum(x[5] for x in rows), 1), "rows": rows, "q": q}
+    return {"asof": datetime.datetime.now(datetime.timezone.utc).strftime("%d.%m.%Y"), "teams": out}
+
+if need_preview and next_po in (16, 17):
+    try:
+        fp = build_finproj(list(D["preview"]["teams"]))
+        if fp["teams"] != (D.get("finproj") or {}).get("teams"):
+            D["finproj"] = fp
+            print("Titelchancen: neue Prognosen", {t: (x["16"]["proj"], x["17"]["proj"]) for t, x in fp["teams"].items()})
+    except Exception as e:
+        print("Titelchancen unverändert:", e)
+
 D["live"] = None
 new = html[:m.start(1)] + json.dumps(D, ensure_ascii=False) + html[m.end(1):]
 if new != html:
